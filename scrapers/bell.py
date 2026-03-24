@@ -1,27 +1,30 @@
 """
-Bell scraper — requests + BeautifulSoup
+Bell scraper — Selenium + BeautifulSoup (JS-rendered plans)
 """
 
 import re
+from bs4 import BeautifulSoup
+
 from models import Plan, Device, CarrierScrape, now_iso
 from config import CARRIERS
 from scrapers.base import BaseScraper
 
 
 class BellScraper(BaseScraper):
-    """Scrape Bell plans and devices from server-rendered HTML."""
+    """Scrape Bell plans using Selenium (JS-rendered page)."""
 
     def __init__(self):
         super().__init__()
         self.config = CARRIERS["bell"]
 
     def scrape_plans(self) -> list[Plan]:
-        html = self.fetch_html(self.config.plans_url)
-        soup = self.parse_html(html)
+        html = self.fetch_with_selenium(self.config.plans_url, scroll=True)
+        soup = BeautifulSoup(html, "lxml")
         plans = []
         scraped_at = now_iso()
 
-        cards = soup.select(".g-card-plan")
+        # Bell uses 'g-card-plan' class for plan cards (JS-rendered)
+        cards = soup.find_all("div", class_=re.compile(r"g-card-plan"))
 
         for card in cards:
             try:
@@ -39,7 +42,7 @@ class BellScraper(BaseScraper):
             return None
         plan_name = name_el.get_text(strip=True)
 
-        # Primary BYOD price — first .big-price
+        # BYOD price — look for .big-price elements
         price = None
         big_prices = card.select(".big-price")
         if big_prices:
@@ -82,7 +85,6 @@ class BellScraper(BaseScraper):
         )
 
     def _parse_price_text(self, text: str) -> float | None:
-        """Parse price from text like '$40/mo.3' — strip footnotes."""
         match = re.search(r"\$(\d+(?:\.\d+)?)", text)
         if match:
             return float(match.group(1))
@@ -95,49 +97,19 @@ class BellScraper(BaseScraper):
                 return float(match.group(1))
         return None
 
-    def scrape_devices(self) -> list[Device]:
-        for url_path in [
-            "/Mobility/Cell_phones",
-            "/Mobility/Smartphones",
-            "/Mobility/Promotions/Smartphones",
-        ]:
-            try:
-                html = self.fetch_html("https://www.bell.ca" + url_path)
-                soup = self.parse_html(html)
-                devices = []
-
-                cards = soup.select(".g-card, .product-card, [class*='device']")
-                for card in cards:
-                    name_el = card.select_one("h3, h4, .product-name")
-                    if name_el and name_el.get_text(strip=True):
-                        devices.append(Device(name=name_el.get_text(strip=True)))
-
-                if devices:
-                    return devices
-            except Exception:
-                continue
-
-        return []
-
     def scrape(self) -> CarrierScrape:
         errors = []
         plans = []
-        devices = []
 
         try:
             plans = self.scrape_plans()
         except Exception as e:
             errors.append(f"Plans scrape failed: {e}")
 
-        try:
-            devices = self.scrape_devices()
-        except Exception as e:
-            errors.append(f"Devices scrape failed: {e}")
-
         return CarrierScrape(
             carrier="Bell",
             plans=plans,
-            devices=devices,
+            devices=[],
             scraped_at=now_iso(),
             source_url=self.config.plans_url,
             errors=errors,

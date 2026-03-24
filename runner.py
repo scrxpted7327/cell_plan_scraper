@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -65,6 +66,9 @@ def run_scrape(carriers: list[str], plans_only: bool = False) -> dict:
                     "errors": [str(e)],
                 }
             )
+
+        # Brief delay between scrapers to ensure driver cleanup
+        time.sleep(2)
 
     return results
 

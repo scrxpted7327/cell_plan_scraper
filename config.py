@@ -40,7 +40,7 @@ CARRIERS = {
         name="Bell",
         short_name="bell",
         network="Bell",
-        scraper_type="http",
+        scraper_type="selenium",
         plans_url="https://www.bell.ca/Mobility/Cell_phone_plans/Unlimited-plans?prov=SK",
         devices_url="https://www.bell.ca/Mobility/Cell_phones",
     ),

@@ -2,7 +2,9 @@
 Base scraper with HTTP session and Selenium driver management.
 """
 
+import tempfile
 import time
+import uuid
 
 import requests
 from bs4 import BeautifulSoup
@@ -29,6 +31,7 @@ class BaseScraper:
             }
         )
         self._driver = None
+        self._user_data_dir = tempfile.mkdtemp(prefix="chrome_")
 
     # --- HTTP methods ---
 
@@ -55,6 +58,8 @@ class BaseScraper:
         options.add_argument("--disable-blink-features=AutomationControlled")
         options.add_argument(f"--user-agent={USER_AGENT}")
         options.add_argument("--window-size=1920,1080")
+        options.add_argument(f"--user-data-dir={self._user_data_dir}")
+        options.add_argument("--disable-gpu")
         options.add_experimental_option("excludeSwitches", ["enable-automation"])
         options.add_experimental_option("useAutomationExtension", False)
 
@@ -92,11 +97,9 @@ class BaseScraper:
         time.sleep(3)
 
         if scroll:
-            # Scroll down to trigger lazy loading
             for i in range(5):
                 driver.execute_script(f"window.scrollTo(0, {(i + 1) * 800});")
                 time.sleep(1)
-            # Scroll back to top
             driver.execute_script("window.scrollTo(0, 0);")
             time.sleep(1)
 
@@ -104,7 +107,10 @@ class BaseScraper:
 
     def close(self):
         if self._driver:
-            self._driver.quit()
+            try:
+                self._driver.quit()
+            except Exception:
+                pass
             self._driver = None
         self.session.close()
 
