@@ -1,4 +1,3 @@
-scraped_plans/*.json
 __pycache__/
 *.pyc
 .env

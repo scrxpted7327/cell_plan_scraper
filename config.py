@@ -42,7 +42,7 @@ CARRIERS = {
         network="Bell",
         scraper_type="selenium",
         plans_url="https://www.bell.ca/Mobility/Cell_phone_plans/Unlimited-plans?prov=SK",
-        devices_url="https://www.bell.ca/Mobility/Cell_phones",
+        devices_url="https://www.bell.ca/Mobility/Smartphones_and_mobile_internet_devices",
     ),
     "telus": CarrierConfig(
         name="Telus",

@@ -12,10 +12,11 @@ from typing import List, Optional
 class Device:
     name: str
     brand: str = ""
-    price_monthly: Optional[float] = None  # Monthly financing cost
+    price_monthly: Optional[float] = None  # Monthly financing cost (best-case)
     price_total: Optional[float] = None  # Outright purchase price
     storage: Optional[str] = None  # "128GB", "256GB", etc.
     colors: List[str] = field(default_factory=list)
+    plan_prices: Optional[dict] = None  # {plan_name: monthly_price} variations
     url: str = ""
 
 
